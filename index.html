@@ -431,7 +431,7 @@ function vsHit(){return vsP()>0&&vsScores.some(x=>x>vsP())}
 function vsLast(){
   if(vsTurnsDone%2===0||(vsCfg.rounds>0&&vsTurnsDone>=vsCfg.rounds*2))return false;
   const f=1-vsTurn,o=vsTurn;
-  if(vsSurv())return vsT()>0&&vsUsed[f]>=vsT()&&vsUsed[o]<vsT()&&vsT()-vsUsed[o]<vsCfg.per;
+  if(vsSurv())return vsT()>0&&vsUsed[f]>=vsT()&&vsUsed[o]<vsT();
   return vsHit()&&vsScores[f]>vsP()&&vsScores[o]>=vsP()-10;
 }
 function vsOver(){return (vsCfg.rounds>0&&vsTurnsDone>=vsCfg.rounds*2)||((vsZero()>=0||vsHit())&&!vsLast())}
