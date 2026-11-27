@@ -160,7 +160,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 <div style="margin-top:8px"><b>お題ランダム化</b>：ONにすると、お題をランダムに決めます。</div>
 <div style="text-align:center"><button id="cfghc" style="margin-top:14px">閉じる</button></div>
 </div></div>
-<div id="rt"><div id="rbox"><div id="rinfo" style="font-size:1rem;line-height:1.8">連鎖数：<span id="rcount"></span><br>世代：<span id="rgen"></span></div><div id="rq" style="margin-top:12px">同じ世代で続けますか？</div><div style="margin-top:16px"><button id="ryes">はい</button><button class="s" id="rno">いいえ</button></div></div></div>
+<div id="rt"><div id="rbox"><div id="rinfo" style="font-size:1rem;line-height:1.8">連鎖数：<span id="rcount"></span><br>世代：<span id="rgen"></span></div><div id="rq" style="margin-top:12px">同じ世代で続けますか？</div><div style="margin-top:16px"><button id="ryes">はい</button><button class="s" id="rno">いいえ</button></div><div style="margin-top:10px"><button class="s" id="rshare" style="display:none">結果を共有</button></div></div></div>
 <div id="ov"><div id="box"><small>今回の答え</small><div id="ans"></div><button id="cl" style="margin-top:16px">閉じる</button></div></div>
 <script>
 // ポケモン名リスト（5文字のものだけ自動で使われます。ここに追加すれば増やせます）
@@ -185,7 +185,7 @@ function fit(){
   document.documentElement.style.setProperty("--cs",cs+"px");
 }
 function start(random,c){
-  $("share").style.display="none";
+  $("share").style.display="none";$("rshare").style.display="none";
   capRows=c||MAX;$("limtxt").textContent="ポケモン名を"+capRows+"回以内に当てよう";
   busy=false;hold=false;clearTimeout(rtTimer);$("rt").classList.remove("show");
   const idx=selGens($("gen").value);
@@ -257,8 +257,8 @@ function submit(){
       else if(dailyMode){$("wstreak").style.display="none";$("wpts").style.display="";$("wpts").textContent="今日の一問に"+rows.length+"回で正解！";$("wq").textContent="また明日、新しいお題に挑戦しましょう";$("quit").style.display="none";$("share").style.display="";$("share").textContent="結果を共有";$("again").textContent="最初の画面に戻る"}
       else{setStreak(streak+1);$("wcount").textContent=streak;$("wstreak").style.display="";$("wpts").style.display="none";$("wq").textContent="もう一度、別のお題に挑戦しますか？";$("quit").style.display="";$("again").textContent="はい"}
       $("wn").classList.add("show")}
-    else if(rows.length>=capRows){$("msg").textContent="正解は「"+ans.join("")+"」でした";done=true;if(!dailyMode)setStreak(0);
-      if(vsMode||dailyMode){if(vsMode){vsTurnsDone++;vsFail=true}$("ans").textContent=ans.join("");$("ov").classList.add("show")}}
+    else if(rows.length>=capRows){$("msg").textContent="正解は「"+ans.join("")+"」でした";done=true;lastStreak=streak;if(!dailyMode)setStreak(0);
+      {if(vsMode){vsTurnsDone++;vsFail=true}$("ans").textContent=ans.join("");$("ov").classList.add("show")}}
     $("in").disabled=done;
     if(timeUp&&!done){timeUp=false;vsTimeout()}
   },hit?(cells.length-1)*iv+350+400:cells.length*200+200);
@@ -290,7 +290,7 @@ $("cl").onclick=()=>{
   clearTimeout(rtTimer);
   rtTimer=setTimeout(()=>{$("rinfo").style.display=(vsMode||dailyMode)?"none":"";$("rq").innerHTML=vsMode?(vsFail?vsFailTxt()+"<br>続けますか？":"続けますか？"):"同じ世代で続けますか？";
     {const last=vsMode&&vsOver(),ex=vsMode&&vsLast();if(last)$("rq").innerHTML=(vsFail?vsFailTxt()+"<br>":"")+vsEndText();else if(ex)$("rq").innerHTML=(vsFail?vsFailTxt()+"<br>":"")+vsLastText();$("rno").style.display=(last||ex)?"none":"";$("ryes").textContent=last?"最終結果を見る":(ex?"次へ":"はい")}
-    if(dailyMode){$("rq").innerHTML="また明日、挑戦してください";$("rno").style.display="none";$("ryes").textContent="最初の画面に戻る"}$("rcount").textContent=lastStreak;$("rgen").textContent=genText();$("rt").classList.add("show")},500);
+    if(dailyMode){$("rq").innerHTML="また明日、挑戦してください";$("rno").style.display="none";$("ryes").textContent="最初の画面に戻る"}$("rshare").style.display=(vsMode||dailyMode)?"none":"";$("rshare").textContent="結果を共有";$("rcount").textContent=lastStreak;$("rgen").textContent=genText();$("rt").classList.add("show")},500);
 };
 $("ryes").onclick=()=>{if(dailyMode){exitDaily();return}if(vsMode){$("rt").classList.remove("show");if(vsOver())showFinal();else nextVsRound()}else start(true)};
 $("rno").onclick=()=>{
@@ -336,22 +336,25 @@ function dailyInfo(){
   const pool=topicList(GENS.map((g,i)=>i));
   return {name:pool[Math.floor(rng(day)*pool.length)],label:(d.getUTCMonth()+1)+"月"+d.getUTCDate()+"日"};
 }
+function shareUrl(){return /^https?:$/.test(location.protocol)?"\n"+location.origin+location.pathname:""}
+function normalShareText(){return "ポケモンWordle\n連続正解数："+lastStreak+shareUrl()}
 function shareText(){
   const sym={g:"🟩",y:"🟨",n:"□"},t=r=>r.res.map(c=>sym[c]||"□").join(""),lines=[];
   for(let i=0;i<5&&i<rows.length;i++)lines.push(t(rows[i])+(rows[i+5]?"　"+t(rows[i+5]):""));
-  const url=/^https?:$/.test(location.protocol)?"\n"+location.origin+location.pathname:"";
+  const url=shareUrl();
   return "ポケモンWordle 今日の一問 "+dailyInfo().label+"\n"+rows.length+"回で正解！\n\n"+lines.join("\n")+url;
 }
 async function copyText(t){
   try{await navigator.clipboard.writeText(t);return true}catch(e){}
   try{const a=document.createElement("textarea");a.value=t;a.style.position="fixed";a.style.opacity="0";document.body.appendChild(a);a.select();const ok=document.execCommand("copy");a.remove();return ok}catch(e){return false}
 }
-$("share").onclick=async()=>{
-  const t=shareText(),b=$("share");
+async function doShare(t,b){
   if(navigator.share){try{await navigator.share({text:t});return}catch(e){if(e&&e.name==="AbortError")return}}
   const ok=await copyText(t);b.textContent=ok?"コピーしました":"コピーできませんでした";
   setTimeout(()=>{b.textContent="結果を共有"},1800);
-};
+}
+$("share").onclick=()=>doShare(shareText(),$("share"));
+$("rshare").onclick=()=>doShare(normalShareText(),$("rshare"));
 function startDaily(){
   vsMode=false;dailyMode=true;
   const d=dailyInfo();
