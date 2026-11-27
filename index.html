@@ -95,7 +95,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 </style>
 </head>
 <body>
-<div id="ver">ver1.0.0</div>
+<div id="ver">ver1.0.1</div>
 <div id="main"><div id="pl">
 <h1>ポケモンWordle</h1>
 <div id="back" role="button" tabindex="0">メニューに戻る</div>
@@ -203,7 +203,7 @@ const ORDER="アイウエオカキクケコサシスセソタチツテトナニ�
 function drawKeys(){
   const st={},rank={g:3,y:2,n:1};
   rows.forEach(e=>e.g.forEach((c,i)=>{if(!st[c]||rank[e.res[i]]>rank[st[c]])st[c]=e.res[i]}));
-  const LAYOUT=["アカサタナハマヤラワ","イキシチニヒミ_リヲ","ウクスツヌフムユルン","エケセテネヘメ_レ_","オコソトノホモヨロー","ァガザダッバパャ♀_","ィギジヂ_ビピ_♂_","ゥグズヅ_ブプュ2_","ェゲゼデ_ベペ_Z_","ォゴゾド_ボポョ__"];
+  const LAYOUT=["アカサタナハマヤラワ","イキシチニヒミ_リヲ","ウクスツヌフムユルン","エケセテネヘメ_レ_","オコソトノホモヨロー","ァガザダッバパャ♀_","ィギジヂ_ビピ_♂_","ゥグズヅ_ブプュ2_","ェゲゼデ_ベペ_Z_","ォゴゾド_ボポョヴ_"];
   const key=c=>`<button class="k ${st[c]||""}" data-c="${c}">${c}</button>`;
   const used=LAYOUT.join("");
   const grid=LAYOUT.map((r,i)=>[...r].map(c=>c==="_"?"<span></span>":key(c)).join("")+(i===4?'<div style="grid-column:1/-1;height:16px"></div>':"")).join("");
