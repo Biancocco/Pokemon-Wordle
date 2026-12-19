@@ -120,7 +120,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 <div id="sp"><button type="button" id="hq" data-tip="モードの説明" aria-label="モードの説明">？</button><button type="button" id="gear" data-tip="詳細の設定" aria-label="詳細の設定" style="display:none">⚙︎</button><h1>ポケモンWordle</h1><div class="mode"><button type="button" id="m-d">今日の一問</button><button type="button" id="m-n" class="sel">通常モード</button><button type="button" id="m-v">二人対戦モード</button></div>
 <div id="spn" style="text-align:center"><div style="margin-bottom:12px">世代</div><select id="gen0"></select><div id="chk0" class="chk"></div></div>
 <div id="spv" style="display:none;text-align:left"><label style="display:block;margin-bottom:12px;font-size:.9rem">プレイヤー1のニックネーム<br><input id="nick1" maxlength="10" placeholder="ニックネーム" autocomplete="off" style="margin-top:4px"></label><label style="display:block;font-size:.9rem">プレイヤー2のニックネーム<br><input id="nick2" maxlength="10" placeholder="ニックネーム" autocomplete="off" style="margin-top:4px"></label></div>
-<div id="spmsg" style="min-height:1.4em;margin-top:8px;font-size:.9rem"></div><button id="begin">はじめる！</button></div>
+<div id="spmsg" style="min-height:1.4em;margin-top:8px;font-size:.9rem"></div><button id="begin">はじめる！</button><div class="mode" id="room" style="display:none;margin:16px 0 0"><button type="button" id="room-make">部屋を作る</button><button type="button" id="room-join">部屋に入る</button></div></div>
 <div id="vs"><div id="vsrnd" class="score" style="position:absolute;top:12px;right:12px;white-space:pre-line;font-size:.9rem;line-height:1.4;margin:0"></div><div id="vsq" style="font-size:1.3rem;font-weight:700;margin-bottom:20px"></div><input id="vstopic" placeholder="お題は何にしますか？" autocomplete="off" style="width:12em"><div style="font-size:.75rem;margin-top:6px;opacity:.8">※五文字のポケモン名をカタカナで入力してください</div><div id="vsrand" style="margin-top:8px;font-size:.9rem;text-decoration:underline;cursor:pointer">ランダムで決める</div><div id="vsmsg" style="min-height:1.3em;margin-top:6px;font-size:.85rem"></div><button id="vsok" disabled>お題を決定！</button></div>
 <div id="vf"><div style="font-size:1.4rem;font-weight:700">最終結果</div><div id="vfs" class="score" style="margin-top:16px;line-height:1.9;white-space:pre-line"></div><div id="vfw" style="font-size:2rem;font-weight:700;margin-top:24px;white-space:pre-line"></div><button id="vfb" style="margin-top:28px;font-size:1rem;padding:10px 24px">最初の画面に戻る</button></div>
 <div id="hp"><div id="hpb">
@@ -325,6 +325,7 @@ function setMode(m){
   $("spn").style.display=m==="daily"?"none":"";
   $("spv").style.display=m==="vs"?"":"none";
   $("gear").style.display=m==="vs"?"":"none";
+  $("room").style.display=m==="vs"?"":"none";
   $("spmsg").textContent="";updateBegin();
 }
 $("m-d").onclick=()=>setMode("daily");
