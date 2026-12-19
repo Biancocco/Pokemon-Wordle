@@ -41,8 +41,8 @@ button.s{background:var(--n)}
 #vf{position:fixed;inset:0;z-index:21;background:var(--bg);display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px}
 #vf.show{display:flex}
 #sp #hq{position:absolute;top:12px;right:12px;width:36px;height:36px;margin:0;padding:0;border-radius:50%;border:2px solid var(--fg);background:var(--bg);color:var(--fg);font-size:1.1rem;font-weight:700;line-height:1}
-#hp,#cfgh{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;padding:16px}
-#hp.show,#cfgh.show{display:flex}
+#hp,#cfgh,#rmo{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;padding:16px}
+#hp.show,#cfgh.show,#rmo.show{display:flex}
 #sp #gear{position:absolute;top:12px;right:56px;width:36px;height:36px;margin:0;padding:0;border-radius:50%;border:2px solid var(--fg);background:var(--bg);color:var(--fg);font-size:1.1rem;font-weight:700;line-height:1}
 #cfg{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;padding:16px}
 #cfg.show{display:flex}
@@ -57,7 +57,7 @@ button.s{background:var(--n)}
 #cfgsw.on{background:var(--g)}
 #cfgsw.on::after{transform:translateX(-20px)}
 #cfgb input,#cfgb select{font-size:1rem;padding:6px;width:100%;box-sizing:border-box;margin-top:4px;border:2px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--fg)}
-#hpb,#cfghb{background:var(--bg);color:var(--fg);max-width:340px;max-height:80vh;overflow:auto;padding:20px 24px;border-radius:12px;text-align:left;font-size:.9rem;line-height:1.7}
+#hpb,#cfghb,#rmb{background:var(--bg);color:var(--fg);max-width:340px;max-height:80vh;overflow:auto;padding:20px 24px;border-radius:12px;text-align:left;font-size:.9rem;line-height:1.7}
 #vs input::placeholder{opacity:.45}
 #vs button{font-size:1.2rem;padding:12px 32px;margin-top:20px}
 #sp .mode{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-bottom:20px}
@@ -145,6 +145,13 @@ button:disabled{opacity:.4;cursor:not-allowed}
 <div class="f" style="display:flex;align-items:center;justify-content:space-between">お題ランダム化<button type="button" id="cfgsw" role="switch" aria-checked="false" aria-label="お題ランダム化"></button></div>
 <div id="cfgm" style="min-height:1.4em;margin-top:8px;font-size:.85rem"></div>
 <div style="text-align:center"><button id="cfgok">決定</button><button class="s" id="cfgno">キャンセル</button></div>
+</div></div>
+<div id="rmo"><div id="rmb" style="min-width:260px">
+<div id="rmt" style="font-size:1.1rem;font-weight:700;text-align:center"></div>
+<div id="rmcode" style="display:none;font-size:2rem;letter-spacing:.2em;font-weight:700;text-align:center;margin:12px 0"></div>
+<div id="rmin" style="display:none;text-align:center;margin:12px 0"><input id="rmcodein" maxlength="5" placeholder="部屋番号" autocomplete="off" autocapitalize="characters" style="width:7em;text-align:center;font-size:1.2rem;text-transform:uppercase"><button class="s" id="rmgo" style="margin-left:6px">入る</button></div>
+<div id="rmmsg" style="text-align:center;min-height:1.6em;margin:8px 0"></div>
+<div style="text-align:center"><button class="s" id="rmx">やめる</button></div>
 </div></div>
 <div id="cfgh"><div id="cfghb">
 <div style="font-size:1.1rem;font-weight:700;text-align:center;margin-bottom:10px">設定の説明</div>
@@ -540,6 +547,73 @@ $("begin").onclick=()=>{
   }
   $("gen").value=$("gen0").value;showChecks();$("sp").classList.add("hide");document.body.classList.add("nm");$("ginfo").textContent="世代："+genText();start(true);fromRetry=false
 };
+
+/* ===== 部屋（オンライン通信） ===== */
+const RM_ABC="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const RM_BROKERS=["wss://mqtt.eclipseprojects.io:443/mqtt","wss://public.cloud.shiftr.io:443","wss://broker.hivemq.com:8884/mqtt","wss://broker.emqx.io:8084/mqtt","wss://test.mosquitto.org:8081/"];
+const RM_AUTH=u=>/shiftr\.io/.test(u)?{username:"public",password:"public"}:{};
+let rm={role:"",code:"",mq:[],wait:null,hi:null,on:false,brk:-1};
+const rmTopic=r=>"pkwd/v1/"+rm.code+"/"+r;
+function rmLib(){return new Promise((ok,ng)=>{if(window.mqtt)return ok();const sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js";sc.integrity="sha384-u4uqeACkFcoKl57rBQJHVGDd1pqhW4w8X3WjTu1ZksPdxoLqdt34jpoNkJisE25W";sc.crossOrigin="anonymous";sc.onload=ok;sc.onerror=()=>ng(new Error("lib"));document.head.appendChild(sc)})}
+function rmShow(title,code,msg,inp){$("rmt").textContent=title;$("rmcode").style.display=code?"":"none";$("rmcode").textContent=code||"";$("rmin").style.display=inp?"":"none";$("rmmsg").textContent=msg||"";$("rmo").classList.add("show");if(inp)$("rmcodein").focus()}
+function rmLeave(){
+  const mq=rm.mq;rm.mq=[];rm.role="";rm.on=false;rm.brk=-1;
+  if(rm.wait){clearTimeout(rm.wait);rm.wait=null}
+  if(rm.hi){clearInterval(rm.hi);rm.hi=null}
+  mq.forEach(e=>{try{e.cl&&e.cl.end(true)}catch(x){}});
+}
+function rmFail(title,msg,inp){rmLeave();rmShow(title,"",msg,inp)}
+function rmPub(i,role,o){try{const e=rm.mq[i];if(e&&e.cl)e.cl.publish(rmTopic(role),JSON.stringify(o),{qos:1})}catch(x){}}
+function rmOnly(i){rm.mq.forEach((e,j)=>{if(j!==i){try{e.cl&&e.cl.end(true)}catch(x){}}})}
+function rmConnect(inbox,onMsg,onReady){
+  rm.mq=RM_BROKERS.map((url,i)=>{
+    const e={url,ready:false,cl:null};
+    try{
+      const cl=window.mqtt.connect(url,Object.assign({clientId:"pkw_"+Math.random().toString(36).slice(2,10),clean:true,connectTimeout:8000,reconnectPeriod:3000,keepalive:20},RM_AUTH(url)));
+      e.cl=cl;
+      cl.on("connect",()=>{cl.subscribe(rmTopic(inbox),{qos:1},err=>{if(!err){e.ready=true;if(onReady)onReady(i)}})});
+      cl.on("message",(t,p)=>{try{onMsg(i,JSON.parse(p.toString()))}catch(x){}});
+      cl.on("close",()=>{e.ready=false});
+      cl.on("error",()=>{});
+    }catch(x){}
+    return e;
+  });
+}
+function rmConnected(){
+  if(rm.wait){clearTimeout(rm.wait);rm.wait=null}
+  if(rm.hi){clearInterval(rm.hi);rm.hi=null}
+  rmShow(rm.role==="host"?"部屋を作る":"部屋に入る","","接続できました。");
+}
+async function rmHost(){
+  rmLeave();rmShow("部屋を作る","","通信の準備をしています…");
+  try{await rmLib()}catch(e){rmFail("部屋を作る","通信ライブラリを読み込めませんでした。ネットワークを確認してください。");return}
+  rm.role="host";rm.code=Array.from({length:5},()=>RM_ABC[Math.floor(Math.random()*RM_ABC.length)]).join("");let shown=false;
+  rmConnect("h",(i,m)=>{
+    if(!m||m.t!=="hello")return;
+    if(!rm.on){rm.on=true;rm.brk=i;rmOnly(i);rmPub(i,"g",{t:"start"});rmConnected()}
+    else if(rm.brk===i)rmPub(i,"g",{t:"start"});
+  },()=>{if(!shown&&!rm.on){shown=true;rmShow("部屋を作る",rm.code,"相手が入るのを待っています…")}});
+  rm.wait=setTimeout(()=>{if(!shown)rmFail("部屋を作る","通信サーバーにつながりませんでした。")},12000);
+}
+async function rmJoin(){
+  const code=String($("rmcodein").value||"").normalize("NFKC").replace(/\s/g,"").toUpperCase();
+  if(code.length<5||[...code].some(c=>!RM_ABC.includes(c))){$("rmmsg").textContent="部屋番号は5文字で入力してください。";return}
+  rmLeave();rmShow("部屋に入る","","部屋に入っています…");
+  try{await rmLib()}catch(e){rmFail("部屋に入る","通信ライブラリを読み込めませんでした。ネットワークを確認してください。",true);return}
+  rm.role="guest";rm.code=code;
+  rmConnect("g",(i,m)=>{
+    if(!m||m.t!=="start"||rm.on)return;
+    rm.on=true;rm.brk=i;rmOnly(i);rmConnected();
+  });
+  const hello=()=>{if(rm.on)return;rm.mq.forEach((e,i)=>{if(e.ready)rmPub(i,"h",{t:"hello"})})};
+  rm.hi=setInterval(hello,2000);setTimeout(hello,800);
+  rm.wait=setTimeout(()=>rmFail("部屋に入る","その部屋番号の部屋が見つかりません。番号が合っているか、相手が部屋を作って待っているかを確かめてください。",true),25000);
+}
+$("room-make").onclick=rmHost;
+$("room-join").onclick=()=>{rmLeave();$("rmcodein").value="";rmShow("部屋に入る","","",true)};
+$("rmgo").onclick=rmJoin;
+$("rmcodein").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();rmJoin()}};
+$("rmx").onclick=()=>{rmLeave();$("rmo").classList.remove("show")};
 </script>
 </body>
 </html>
