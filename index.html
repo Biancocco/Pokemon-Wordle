@@ -23,9 +23,9 @@ h1{font-size:1.4rem;margin:8px 0}
 input{font-size:1.1rem;padding:8px;width:9em;border:2px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--fg)}
 button{font-size:1rem;padding:8px 14px;border:0;border-radius:6px;background:var(--g);color:#fff;cursor:pointer;margin:4px}
 button.s{background:var(--n)}
-#ov,#cf,#wn,#rt{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.5);z-index:10}
-#ov.show,#cf.show,#wn.show,#rt.show{display:flex}
-#cbox,#wbox,#rbox{background:var(--bg);color:var(--fg);padding:24px 32px;border-radius:12px;font-size:1.2rem;font-weight:700}
+#ov,#cf,#wn,#rt,#rtres{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.5);z-index:10}
+#ov.show,#cf.show,#wn.show,#rt.show,#rtres.show{display:flex}
+#cbox,#wbox,#rbox,#rtbox{background:var(--bg);color:var(--fg);padding:24px 32px;border-radius:12px;font-size:1.2rem;font-weight:700}
 #kb{max-width:360px;margin:12px auto 0;display:grid;grid-template-columns:repeat(10,1fr)}
 #kb .k{width:calc(100% - 4px);min-width:0;padding:0}
 #kb .ex{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:center;margin-top:6px}
@@ -118,7 +118,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 <div id="lay">表示のしかた：<select id="layout"><option value="v">縦に並べる</option><option value="h">左右に分ける</option></select></div>
 <div id="cf"><div id="cbox">本当に降参しますか？<div style="margin-top:16px"><button id="yes">はい</button><button class="s" id="no">いいえ</button></div></div></div>
 <details style="margin-top:20px;font-size:.75rem;opacity:.7;text-align:left;max-width:380px;margin-left:auto;margin-right:auto"><summary>名前リストの出典（お題は5文字のみ・6文字以上は除外）</summary><div id="src"></div></details>
-<div id="wn"><div id="wbox">正解！<div id="wstreak" style="margin:8px 0;font-size:1rem">連続正解数：<span id="wcount"></span></div><div id="wpts" style="display:none;margin:8px 0;font-size:1rem"></div><div id="wq" style="font-size:1rem">もう一度、別のお題に挑戦しますか？</div><div style="margin-top:16px"><button id="again">はい</button><button class="s" id="quit">いいえ</button></div><div style="margin-top:10px"><button class="s" id="share" style="display:none">結果を共有</button></div></div></div>
+<div id="wn"><div id="wbox"><span id="wttl">正解！</span><div id="wstreak" style="margin:8px 0;font-size:1rem">連続正解数：<span id="wcount"></span></div><div id="wpts" style="display:none;margin:8px 0;font-size:1rem"></div><div id="wq" style="font-size:1rem">もう一度、別のお題に挑戦しますか？</div><div id="wsc" style="display:none;margin-top:8px;font-size:.85rem;font-weight:400;line-height:1.6"></div><div style="margin-top:16px"><button id="again">はい</button><button class="s" id="quit">いいえ</button></div><div style="margin-top:10px"><button class="s" id="share" style="display:none">結果を共有</button></div></div></div>
 <div id="sp"><button type="button" id="hq" data-tip="モードの説明" aria-label="モードの説明">？</button><button type="button" id="gear" data-tip="詳細の設定" aria-label="詳細の設定" style="display:none">⚙︎</button><h1>ポケモンWordle</h1><div class="mode"><button type="button" id="m-d">今日の一問</button><button type="button" id="m-n" class="sel">通常モード</button><button type="button" id="m-v">二人対戦モード</button></div>
 <div id="spn" style="text-align:center"><div style="margin-bottom:12px">世代</div><select id="gen0"></select><div id="chk0" class="chk"></div></div>
 <div id="spv" style="display:none;text-align:left"><label style="display:block;margin-bottom:12px;font-size:.9rem">プレイヤー1のニックネーム<br><input id="nick1" maxlength="10" placeholder="ニックネーム" autocomplete="off" style="margin-top:4px"></label><label style="display:block;font-size:.9rem">プレイヤー2のニックネーム<br><input id="nick2" maxlength="10" placeholder="ニックネーム" autocomplete="off" style="margin-top:4px"></label></div>
@@ -171,6 +171,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 <div style="text-align:center"><button id="cfghc" style="margin-top:14px">閉じる</button></div>
 </div></div>
 <div id="rt"><div id="rbox"><div id="rinfo" style="font-size:1rem;line-height:1.8">連鎖数：<span id="rcount"></span><br>世代：<span id="rgen"></span></div><div id="rq" style="margin-top:12px">同じ世代で続けますか？</div><div style="margin-top:16px"><button id="ryes">はい</button><button class="s" id="rno">いいえ</button></div><div style="margin-top:10px"><button class="s" id="rshare" style="display:none">結果を共有</button></div></div></div>
+<div id="rtres"><div id="rtbox" style="text-align:center"><div id="rttxt" style="line-height:1.6"></div><div id="rtnote" style="font-size:.85rem;font-weight:400;margin-top:8px"></div><button id="rtcl" style="margin-top:16px">閉じる</button></div></div>
 <div id="ov"><div id="box"><small>今回の答え</small><div id="ans"></div><button id="cl" style="margin-top:16px">閉じる</button></div></div>
 <script>
 // ポケモン名リスト（5文字のものだけ自動で使われます。ここに追加すれば増やせます）
@@ -181,7 +182,7 @@ const ALL=[...new Set(GENS.slice(0,9).flatMap(g=>g.list))];
 const MAXLEN=Math.max(...ALL.map(n=>[...n].length));
 let epoch=0,msgT=0,ans,rows,done,busy=false,hold=false,lastStreak=0,rtTimer=0,fromRetry=false,forcedTopic="";
 const $=id=>document.getElementById(id);
-let ol={on:false,me:0,sn:0,rn:0,q:[],saved:null},streak=0,prev="";try{streak=+localStorage.getItem("pwStreak")||0}catch(e){}
+let ol={rt:false,rover:false,on:false,me:0,sn:0,rn:0,q:[],saved:null},streak=0,prev="";try{streak=+localStorage.getItem("pwStreak")||0}catch(e){}
 function setStreak(n){streak=n;try{localStorage.setItem("pwStreak",String(n))}catch(e){}$("st").textContent="連続正解数："+streak}
 let custom=GENS.map(()=>true);
 function selGens(v){return v==="custom"?GENS.map((g,i)=>i).filter(i=>custom[i]):GENS.map((g,i)=>i).slice(0,+v+1)}
@@ -195,7 +196,7 @@ function fit(){
   document.documentElement.style.setProperty("--cs",cs+"px");
 }
 function start(random,c){
-  $("share").style.display="none";$("rshare").style.display="none";$("again").style.display="";$("ryes").style.display="";
+  $("share").style.display="none";$("rshare").style.display="none";$("again").style.display="";$("ryes").style.display="";$("wsc").style.display="none";$("wttl").textContent="正解！";
   capRows=c||MAX;$("limtxt").textContent="ポケモン名を"+capRows+"回以内に当てよう";
   busy=false;hold=false;clearTimeout(rtTimer);$("rt").classList.remove("show");
   const idx=selGens($("gen").value);
@@ -253,7 +254,8 @@ function submit(fromPeer){
   const w=$("in").value.trim(),g=[...w];
   if(!g.length){$("msg").textContent="ポケモン名を入力してください";return}
   if(!ALL.includes(w)){$("msg").textContent="リストにないポケモンです";clearTimeout(msgT);msgT=setTimeout(()=>{if($("msg").textContent==="リストにないポケモンです")$("msg").textContent=""},1000);return}
-  if(ol.on&&fromPeer!==true)olTx({t:"guess",w});
+  if(ol.on&&!ol.rt&&fromPeer!==true)olTx({t:"guess",w});
+  if(ol.rt&&w===ans.join(""))rtClaim();
   rows.push({g,res:judge(g)});if(vsMode){vsUsed[1-vsTurn]++;vsRender()}$("limtxt").textContent="ポケモン名をあと"+(capRows-rows.length)+"回以内に当てよう";$("in").value="";$("msg").textContent="";
   if(vsMode&&vsCfg.time){vsRemain=vsCfg.time;showT()}
   busy=true;hold=true;draw(true);
@@ -262,13 +264,15 @@ function submit(fromPeer){
   cells.forEach((el,i)=>setTimeout(()=>{if(ep!==epoch)return;const x=rows[r].res[i];el.classList.add(x);if(x!=="n")el.classList.add("pop");colorKey(rows[r].g[i],x)},i*iv));
   setTimeout(()=>{
     if(ep!==epoch)return;busy=false;hold=false;drawKeys();
-    if(w===ans.join("")){$("msg").textContent="正解！";done=true;
-      if(vsMode){const g=1-vsTurn,pts=11-rows.length;vsScores[g]+=pts;vsRender();
+    if(w===ans.join("")){if(!ol.rover)$("msg").textContent="正解！";done=true;
+      if(ol.rt){}
+      else if(vsMode){const g=1-vsTurn,pts=11-rows.length;vsScores[g]+=pts;vsRender();
         $("wstreak").style.display="none";$("wpts").style.display="";$("wpts").textContent=vsSurv()?vsPlayers[g]+"さんが"+rows.length+"回で正解":vsPlayers[g]+"さんが"+pts+"点獲得";$("wq").textContent="続けますか？";
         vsTurnsDone++;const last=vsOver(),ex=vsLast();if(last)$("wq").textContent=vsEndText();else if(ex)$("wq").innerHTML=vsLastText();$("quit").style.display=(last||ex)?"none":"";$("again").textContent=last?"最終結果を見る":(ex?"次へ":"はい")}
       else if(dailyMode){$("wstreak").style.display="none";$("wpts").style.display="";$("wpts").textContent="今日の一問に"+rows.length+"回で正解！";$("wq").textContent="また明日、新しいお題に挑戦しましょう";$("quit").style.display="none";$("share").style.display="";$("share").textContent="結果を共有";$("again").textContent="最初の画面に戻る"}
       else{setStreak(streak+1);$("wcount").textContent=streak;$("wstreak").style.display="";$("wpts").style.display="none";$("wq").textContent="もう一度、別のお題に挑戦しますか？";$("quit").style.display="";$("again").textContent="はい"}
-      olDlg("wn");$("wn").classList.add("show")}
+      if(!ol.rt){olDlg("wn");$("wn").classList.add("show")}}
+    else if(rows.length>=capRows&&ol.rt){if(!ol.rover)rtGiveUp("回答数の上限に達しました。")}
     else if(rows.length>=capRows){$("msg").textContent="正解は「"+ans.join("")+"」でした";done=true;lastStreak=streak;if(!dailyMode)setStreak(0);
       {if(vsMode){vsTurnsDone++;vsFail=true}$("ans").textContent=ans.join("");$("ov").classList.add("show")}}
     $("in").disabled=done||(ol.on&&!olAns());
@@ -289,11 +293,12 @@ $("no").onclick=()=>$("cf").classList.remove("show");
 $("yes").onclick=()=>{
   $("cf").classList.remove("show");
   if(done||(ol.on&&!olAns()))return;
-  if(ol.on)olTx({t:"sur"});
+  if(ol.on&&!ol.rt)olTx({t:"sur"});
   doSurrender();
 };
 function doSurrender(){
   if(done)return;
+  if(ol.rt){if(!ol.rover)rtGiveUp("降参しました。");return}
   vsFail=false;if(vsMode){vsTurnsDone++;if(vsT()>0){vsUsed[1-vsTurn]+=Math.max(0,capRows-rows.length);vsRender()}}lastStreak=streak;done=true;if(!dailyMode)setStreak(0);vsTimerStop();$("in").disabled=true;
   $("ans").textContent=ans.join("");$("ov").classList.add("show");
   $("msg").textContent="降参しました。正解は「"+ans.join("")+"」";
@@ -310,15 +315,15 @@ $("cl").onclick=()=>{
     {const last=vsMode&&vsOver(),ex=vsMode&&vsLast();if(last)$("rq").innerHTML=(vsFail?vsFailTxt()+"<br>":"")+vsEndText();else if(ex)$("rq").innerHTML=(vsFail?vsFailTxt()+"<br>":"")+vsLastText();$("rno").style.display=(last||ex)?"none":"";$("ryes").textContent=last?"最終結果を見る":(ex?"次へ":"はい")}
     if(dailyMode){$("rq").innerHTML="また明日、挑戦してください";$("rno").style.display="none";$("ryes").textContent="最初の画面に戻る"}$("rshare").style.display=(vsMode||dailyMode)?"none":"";$("rshare").textContent="結果を共有";$("rcount").textContent=lastStreak;$("rgen").textContent=genText();olDlg("rt");$("rt").classList.add("show")},500);
 };
-$("ryes").onclick=()=>{if(dailyMode){exitDaily();return}if(vsMode){$("rt").classList.remove("show");if(vsOver()){showFinal();olTx({t:"final"})}else{nextVsRound();olTx({t:"next"})}}else start(true)};
+$("ryes").onclick=()=>{if(ol.rt)return;if(dailyMode){exitDaily();return}if(vsMode){$("rt").classList.remove("show");if(vsOver()){showFinal();olTx({t:"final"})}else{nextVsRound();olTx({t:"next"})}}else start(true)};
 $("rno").onclick=()=>{
   $("rt").classList.remove("show");
   if(vsMode){showFinal();olTx({t:"final"});return}
   $("gen0").value=$("gen").value;showChecks();$("spmsg").textContent="";
   document.body.classList.remove("vsm","nm");$("vsbar").style.display="none";fromRetry=true;setMode("normal");$("sp").classList.remove("hide");
 };
-$("again").onclick=()=>{if(dailyMode){exitDaily();return}if(vsMode){if(vsOver()){showFinal();olTx({t:"final"})}else{nextVsRound();olTx({t:"next"})}}else start(true)};
-$("quit").onclick=()=>{$("wn").classList.remove("show");if(vsMode){showFinal();olTx({t:"final"})}};
+$("again").onclick=()=>{if(ol.rt){rtNext();return}if(dailyMode){exitDaily();return}if(vsMode){if(vsOver()){showFinal();olTx({t:"final"})}else{nextVsRound();olTx({t:"next"})}}else start(true)};
+$("quit").onclick=()=>{$("wn").classList.remove("show");if(ol.rt){showFinal();olTx({t:"final"});return}if(vsMode){showFinal();olTx({t:"final"})}};
 $("go").onclick=()=>submit();
 $("in").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing)submit()});
 $("chk").innerHTML=$("chk0").innerHTML=GENS.map((g,i)=>`<label><input type="checkbox" data-g="${i}" checked> 第${i+1}世代（${g.label.split("（")[0]}）</label>`).join("");
@@ -641,7 +646,7 @@ $("rmx").onclick=()=>{if(rm.on)olTx({t:"bye"});rmLeave(rm.on?400:0);$("rmo").cla
 
 /* ===== オンライン対戦（ターン制バトル） ===== */
 function olTx(o){if(!rm.on)return;o.n=++ol.sn;rmPub(rm.brk,rm.role==="host"?"g":"h",o)}
-function olAns(){return ol.on&&ol.me===1-vsTurn}
+function olAns(){return ol.on&&(ol.rt||ol.me===1-vsTurn)}
 function olRecv(m){
   if(!m||typeof m!=="object")return;
   if(m.n!=null){if(m.n<=ol.rn)return;ol.rn=m.n}
@@ -651,6 +656,23 @@ function olRecv(m){
     $("gen").value=String(m.gv);if(Array.isArray(m.cu))custom=GENS.map((g,i)=>m.cu[i]!==false);showChecks();
     const idx=selGens($("gen").value);if(!idx.length)return;
     olBegin(idx);
+  }else if(m.t==="rgo"){
+    if(rm.role!=="guest"||ol.on||!$("rmo").classList.contains("show"))return;
+    if(![...$("gen").options].some(o=>o.value===String(m.gv)))return;
+    $("gen").value=String(m.gv);if(Array.isArray(m.cu))custom=GENS.map((g,i)=>m.cu[i]!==false);showChecks();
+    const idx=selGens($("gen").value);if(!idx.length)return;
+    if(!topicList(idx).includes(m.w))return;
+    olBeginRt(idx,m.w);
+  }else if(m.t==="rnext"){
+    if(ol.on&&ol.rt&&rm.role==="guest"&&vsList.includes(m.w))rtRound(m.w);
+  }else if(m.t==="claim"){
+    if(ol.rt&&rm.role==="host")rtFinish(1);
+  }else if(m.t==="out"){
+    if(ol.rt&&rm.role==="host")rtOut(1);
+  }else if(m.t==="rres"){
+    if(ol.rt&&rm.role==="guest")rtResult(m.p,m.s);
+  }else if(m.t==="rdlg"){
+    if(ol.rt&&rm.role==="guest")rtDialog();
   }else if(m.t==="topic"){
     const w=String(m.w||"");
     if(ol.on&&olAns()&&$("vs").classList.contains("show")&&vsList.includes(w))vsStartAnswer(w);
@@ -700,7 +722,7 @@ function olExit(bye){
   if(!was)return;
   if(bye&&rm.on)olTx({t:"bye"});
   if(ol.on&&ol.saved){vsCfg=ol.saved;ol.saved=null}
-  ol.on=false;ol.q=[];
+  ol.on=false;ol.rt=false;ol.q=[];$("rtres").classList.remove("show");
   document.body.classList.remove("spec");$("vs").classList.remove("wait");
   ["again","ryes","quit","rno"].forEach(i=>$(i).style.display="");
   rmLeave(bye?400:0);
@@ -719,7 +741,79 @@ $("ol-turn").onclick=()=>{
   olTx({t:"go",gv:$("gen0").value,cu:custom.slice()});
   olBegin(idx);
 };
-$("ol-rt").onclick=()=>{$("rmmsg").textContent="リアルタイムバトルは準備中です。"};
+$("ol-rt").onclick=()=>{
+  if(!rm.on||rm.role!=="host")return;
+  const idx=selGens($("gen0").value);
+  if(!idx.length){$("rmmsg").textContent="世代を1つ以上チェックしてください";return}
+  $("gen").value=$("gen0").value;showChecks();
+  vsList=topicList(idx);const w=vsRandTopic();
+  olTx({t:"rgo",gv:$("gen0").value,cu:custom.slice(),w});
+  olBeginRt(idx,w);
+};
+let rt={over:false,out:[false,false]};
+function olBeginRt(idx,w){
+  ol.on=true;ol.rt=true;ol.me=rm.role==="host"?0:1;ol.q=[];
+  if(!ol.saved)ol.saved=vsCfg;
+  vsCfg={mode:"basic",rb:5,rs:0,rounds:5,points:25,time:0,shuffle:false,total:0,per:10};
+  dailyMode=false;vsMode=false;vsScores=[0,0];vsUsed=[0,0];vsTurnsDone=0;
+  vsGens=idx;vsList=topicList(idx);vsPlayers=["ホスト","ゲスト"];
+  $("rmo").classList.remove("show");$("sp").classList.add("hide");
+  document.body.classList.remove("nm");document.body.classList.add("vsm");$("vsbar").style.display="";
+  rtRound(w);
+}
+function rtRound(w){
+  ol.rover=false;rt={over:false,out:[false,false]};
+  $("rtres").classList.remove("show");$("wn").classList.remove("show");$("vs").classList.remove("show");
+  forcedTopic=w;start(true,MAX);forcedTopic="";
+  vsTimerStop();$("vstimer").style.display="none";
+  document.body.classList.remove("spec");$("in").disabled=false;
+  $("vsturn").textContent="リアルタイムバトル";$("vsrnd2").textContent="先に3点で\n勝利";vsRender();
+}
+function rtClaim(){if(rm.role==="host")rtFinish(0);else olTx({t:"claim"})}
+function rtGiveUp(txt){
+  done=true;$("in").disabled=true;vsTimerStop();
+  $("msg").textContent=txt+"相手の回答を待っています…";
+  if(rm.role==="host")rtOut(0);else olTx({t:"out"});
+}
+function rtOut(p){if(rt.over)return;rt.out[p]=true;if(rt.out[0]&&rt.out[1])rtFinish(-1)}
+function rtFinish(p){
+  if(rt.over)return;rt.over=true;
+  if(p>=0)vsScores[p]++;
+  olTx({t:"rres",p,s:vsScores.slice()});
+  rtResult(p);
+}
+function rtResult(p,s){
+  ol.rover=true;if(s)vsScores=s.slice();vsRender();done=true;$("in").disabled=true;
+  const show=()=>{
+    if(!ol.rt)return;
+    if(busy){setTimeout(show,100);return}
+    const a=ans.join("");
+    $("rttxt").innerHTML=p<0?"どちらも当てられませんでした。<br>正解は「"+a+"」":vsPlayers[p]+"が"+a+"を当てました";
+    const host=rm.role==="host";
+    $("rtcl").style.display=host?"":"none";$("rtnote").textContent=host?"":"ホストの操作を待っています…";
+    $("rtres").classList.add("show");
+  };
+  show();
+}
+$("rtcl").onclick=()=>{
+  if(!ol.rt||rm.role!=="host")return;
+  $("rtres").classList.remove("show");
+  olTx({t:"rdlg"});rtDialog();
+};
+function rtDialog(){
+  $("rtres").classList.remove("show");
+  if(vsScores[0]>=3||vsScores[1]>=3){showFinal();return}
+  $("wstreak").style.display="none";$("wpts").style.display="none";
+  $("wttl").textContent="ラウンド終了";$("wq").textContent="続けますか？";
+  $("wsc").textContent=vsPlayers[0]+"："+vsScores[0]+"点　"+vsPlayers[1]+"："+vsScores[1]+"点";$("wsc").style.display="";
+  $("again").textContent="はい";$("quit").style.display="";
+  olDlg("wn");$("wn").classList.add("show");
+}
+function rtNext(){
+  if(rm.role!=="host")return;
+  vsList=topicList(vsGens);const w=vsRandTopic();
+  olTx({t:"rnext",w});rtRound(w);
+}
 </script>
 </body>
 </html>
