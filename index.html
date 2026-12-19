@@ -60,8 +60,10 @@ button.s{background:var(--n)}
 #hpb,#cfghb,#rmb{background:var(--bg);color:var(--fg);max-width:340px;max-height:80vh;overflow:auto;padding:20px 24px;border-radius:12px;text-align:left;font-size:.9rem;line-height:1.7}
 #vs input::placeholder{opacity:.45}
 #vs button{font-size:1.2rem;padding:12px 32px;margin-top:20px}
-#sp .mode{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-bottom:20px}
-#sp .mode button{margin-top:0;padding:12px 12px;font-size:.9rem;background:var(--bg);color:var(--fg);border:2px solid var(--bd);border-radius:8px}
+#sp .mode,#rmb .mode{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-bottom:20px}
+#sp .mode button,#rmb .mode button{margin-top:0;padding:12px 12px;font-size:.9rem;background:var(--bg);color:var(--fg);border:2px solid var(--bd);border-radius:8px}
+#vs.wait>*:not(#vsq):not(#vsrnd){display:none}
+body.spec #pr{pointer-events:none;opacity:.45}
 #sp .mode button.sel{border-color:var(--g);box-shadow:0 0 0 2px var(--g);font-weight:700}
 .vsm #genrow,.vsm #chk,.vsm #st,.dm #genrow,.dm #chk,.dm #st,.nm #genrow,.nm #chk{display:none}
 #ginfo{display:none}
@@ -150,7 +152,8 @@ button:disabled{opacity:.4;cursor:not-allowed}
 <div id="rmt" style="font-size:1.1rem;font-weight:700;text-align:center"></div>
 <div id="rmcode" style="display:none;font-size:2rem;letter-spacing:.2em;font-weight:700;text-align:center;margin:12px 0"></div>
 <div id="rmin" style="display:none;text-align:center;margin:12px 0"><input id="rmcodein" maxlength="5" placeholder="部屋番号" autocomplete="off" autocapitalize="characters" style="width:7em;text-align:center;font-size:1.2rem;text-transform:uppercase"><button class="s" id="rmgo" style="margin-left:6px">入る</button></div>
-<div id="rmmsg" style="text-align:center;min-height:1.6em;margin:8px 0"></div>
+<div id="rmmsg" style="text-align:center;min-height:1.6em;margin:8px 0;white-space:pre-line"></div>
+<div class="mode" id="rmmode" style="display:none;margin:12px 0"><button type="button" id="ol-turn">ターン制バトル</button><button type="button" id="ol-rt">リアルタイムバトル</button></div>
 <div style="text-align:center"><button class="s" id="rmx">やめる</button></div>
 </div></div>
 <div id="cfgh"><div id="cfghb">
@@ -178,7 +181,7 @@ const ALL=[...new Set(GENS.slice(0,9).flatMap(g=>g.list))];
 const MAXLEN=Math.max(...ALL.map(n=>[...n].length));
 let epoch=0,msgT=0,ans,rows,done,busy=false,hold=false,lastStreak=0,rtTimer=0,fromRetry=false,forcedTopic="";
 const $=id=>document.getElementById(id);
-let streak=0,prev="";try{streak=+localStorage.getItem("pwStreak")||0}catch(e){}
+let ol={on:false,me:0,sn:0,rn:0,q:[],saved:null},streak=0,prev="";try{streak=+localStorage.getItem("pwStreak")||0}catch(e){}
 function setStreak(n){streak=n;try{localStorage.setItem("pwStreak",String(n))}catch(e){}$("st").textContent="連続正解数："+streak}
 let custom=GENS.map(()=>true);
 function selGens(v){return v==="custom"?GENS.map((g,i)=>i).filter(i=>custom[i]):GENS.map((g,i)=>i).slice(0,+v+1)}
@@ -192,7 +195,7 @@ function fit(){
   document.documentElement.style.setProperty("--cs",cs+"px");
 }
 function start(random,c){
-  $("share").style.display="none";$("rshare").style.display="none";
+  $("share").style.display="none";$("rshare").style.display="none";$("again").style.display="";$("ryes").style.display="";
   capRows=c||MAX;$("limtxt").textContent="ポケモン名を"+capRows+"回以内に当てよう";
   busy=false;hold=false;clearTimeout(rtTimer);$("rt").classList.remove("show");
   const idx=selGens($("gen").value);
@@ -244,11 +247,13 @@ function draw(anim){
   $("grid").innerHTML=h;
   if(!hold)drawKeys();
 }
-function submit(){
+function submit(fromPeer){
   if(done||busy)return;
+  if(ol.on&&fromPeer!==true&&!olAns())return;
   const w=$("in").value.trim(),g=[...w];
   if(!g.length){$("msg").textContent="ポケモン名を入力してください";return}
   if(!ALL.includes(w)){$("msg").textContent="リストにないポケモンです";clearTimeout(msgT);msgT=setTimeout(()=>{if($("msg").textContent==="リストにないポケモンです")$("msg").textContent=""},1000);return}
+  if(ol.on&&fromPeer!==true)olTx({t:"guess",w});
   rows.push({g,res:judge(g)});if(vsMode){vsUsed[1-vsTurn]++;vsRender()}$("limtxt").textContent="ポケモン名をあと"+(capRows-rows.length)+"回以内に当てよう";$("in").value="";$("msg").textContent="";
   if(vsMode&&vsCfg.time){vsRemain=vsCfg.time;showT()}
   busy=true;hold=true;draw(true);
@@ -263,30 +268,36 @@ function submit(){
         vsTurnsDone++;const last=vsOver(),ex=vsLast();if(last)$("wq").textContent=vsEndText();else if(ex)$("wq").innerHTML=vsLastText();$("quit").style.display=(last||ex)?"none":"";$("again").textContent=last?"最終結果を見る":(ex?"次へ":"はい")}
       else if(dailyMode){$("wstreak").style.display="none";$("wpts").style.display="";$("wpts").textContent="今日の一問に"+rows.length+"回で正解！";$("wq").textContent="また明日、新しいお題に挑戦しましょう";$("quit").style.display="none";$("share").style.display="";$("share").textContent="結果を共有";$("again").textContent="最初の画面に戻る"}
       else{setStreak(streak+1);$("wcount").textContent=streak;$("wstreak").style.display="";$("wpts").style.display="none";$("wq").textContent="もう一度、別のお題に挑戦しますか？";$("quit").style.display="";$("again").textContent="はい"}
-      $("wn").classList.add("show")}
+      olDlg("wn");$("wn").classList.add("show")}
     else if(rows.length>=capRows){$("msg").textContent="正解は「"+ans.join("")+"」でした";done=true;lastStreak=streak;if(!dailyMode)setStreak(0);
       {if(vsMode){vsTurnsDone++;vsFail=true}$("ans").textContent=ans.join("");$("ov").classList.add("show")}}
-    $("in").disabled=done;
+    $("in").disabled=done||(ol.on&&!olAns());
     if(timeUp&&!done){timeUp=false;vsTimeout()}
+    olPump();
   },hit?(cells.length-1)*iv+350+400:cells.length*200+200);
 }
 $("kb").addEventListener("click",e=>{
   const c=e.target.dataset&&e.target.dataset.c;
-  if(!c||done||busy)return;
+  if(!c||done||busy||(ol.on&&!olAns()))return;
   const v=[...$("in").value];
   if(c==="DEL")v.pop();else if(v.length<MAXLEN)v.push(c);
   $("in").value=v.join("");
 });
-$("del").onclick=()=>{if(done||busy)return;const v=[...$("in").value];v.pop();$("in").value=v.join("")};
-$("sur").onclick=()=>{if(!done&&!busy)$("cf").classList.add("show")};
+$("del").onclick=()=>{if(done||busy||(ol.on&&!olAns()))return;const v=[...$("in").value];v.pop();$("in").value=v.join("")};
+$("sur").onclick=()=>{if(!done&&!busy&&!(ol.on&&!olAns()))$("cf").classList.add("show")};
 $("no").onclick=()=>$("cf").classList.remove("show");
 $("yes").onclick=()=>{
   $("cf").classList.remove("show");
+  if(done||(ol.on&&!olAns()))return;
+  if(ol.on)olTx({t:"sur"});
+  doSurrender();
+};
+function doSurrender(){
   if(done)return;
   vsFail=false;if(vsMode){vsTurnsDone++;if(vsT()>0){vsUsed[1-vsTurn]+=Math.max(0,capRows-rows.length);vsRender()}}lastStreak=streak;done=true;if(!dailyMode)setStreak(0);vsTimerStop();$("in").disabled=true;
   $("ans").textContent=ans.join("");$("ov").classList.add("show");
   $("msg").textContent="降参しました。正解は「"+ans.join("")+"」";
-};
+}
 function genText(){
   const v=$("gen").value;
   if(v==="custom")return "カスタム（"+selGens(v).map(i=>"第"+(i+1)).join("・")+"世代）";
@@ -297,18 +308,18 @@ $("cl").onclick=()=>{
   clearTimeout(rtTimer);
   rtTimer=setTimeout(()=>{$("rinfo").style.display=(vsMode||dailyMode)?"none":"";$("rq").innerHTML=vsMode?(vsFail?vsFailTxt()+"<br>続けますか？":"続けますか？"):"同じ世代で続けますか？";
     {const last=vsMode&&vsOver(),ex=vsMode&&vsLast();if(last)$("rq").innerHTML=(vsFail?vsFailTxt()+"<br>":"")+vsEndText();else if(ex)$("rq").innerHTML=(vsFail?vsFailTxt()+"<br>":"")+vsLastText();$("rno").style.display=(last||ex)?"none":"";$("ryes").textContent=last?"最終結果を見る":(ex?"次へ":"はい")}
-    if(dailyMode){$("rq").innerHTML="また明日、挑戦してください";$("rno").style.display="none";$("ryes").textContent="最初の画面に戻る"}$("rshare").style.display=(vsMode||dailyMode)?"none":"";$("rshare").textContent="結果を共有";$("rcount").textContent=lastStreak;$("rgen").textContent=genText();$("rt").classList.add("show")},500);
+    if(dailyMode){$("rq").innerHTML="また明日、挑戦してください";$("rno").style.display="none";$("ryes").textContent="最初の画面に戻る"}$("rshare").style.display=(vsMode||dailyMode)?"none":"";$("rshare").textContent="結果を共有";$("rcount").textContent=lastStreak;$("rgen").textContent=genText();olDlg("rt");$("rt").classList.add("show")},500);
 };
-$("ryes").onclick=()=>{if(dailyMode){exitDaily();return}if(vsMode){$("rt").classList.remove("show");if(vsOver())showFinal();else nextVsRound()}else start(true)};
+$("ryes").onclick=()=>{if(dailyMode){exitDaily();return}if(vsMode){$("rt").classList.remove("show");if(vsOver()){showFinal();olTx({t:"final"})}else{nextVsRound();olTx({t:"next"})}}else start(true)};
 $("rno").onclick=()=>{
   $("rt").classList.remove("show");
-  if(vsMode){showFinal();return}
+  if(vsMode){showFinal();olTx({t:"final"});return}
   $("gen0").value=$("gen").value;showChecks();$("spmsg").textContent="";
   document.body.classList.remove("vsm","nm");$("vsbar").style.display="none";fromRetry=true;setMode("normal");$("sp").classList.remove("hide");
 };
-$("again").onclick=()=>{if(dailyMode){exitDaily();return}if(vsMode){if(vsOver())showFinal();else nextVsRound()}else start(true)};
-$("quit").onclick=()=>{$("wn").classList.remove("show");if(vsMode)showFinal()};
-$("go").onclick=submit;
+$("again").onclick=()=>{if(dailyMode){exitDaily();return}if(vsMode){if(vsOver()){showFinal();olTx({t:"final"})}else{nextVsRound();olTx({t:"next"})}}else start(true)};
+$("quit").onclick=()=>{$("wn").classList.remove("show");if(vsMode){showFinal();olTx({t:"final"})}};
+$("go").onclick=()=>submit();
 $("in").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing)submit()});
 $("chk").innerHTML=$("chk0").innerHTML=GENS.map((g,i)=>`<label><input type="checkbox" data-g="${i}" checked> 第${i+1}世代（${g.label.split("（")[0]}）</label>`).join("");
 $("gen").innerHTML=GENS.map((g,i)=>`<option value="${i}">${i?"第"+(i+1)+"世代まで（〜"+g.label.split("（")[0]+"）":"第1世代のみ（カントー地方）"}</option>`).join("")+'<option value="custom">カスタム(世代を自由に選べる)</option>';
@@ -373,6 +384,7 @@ function startDaily(){
   forcedTopic=d.name;start(true);forcedTopic="";
 }
 $("back").onclick=()=>{
+  olExit(true);
   epoch++;busy=false;hold=false;timeUp=false;vsTimerStop();clearTimeout(rtTimer);
   ["ov","cf","wn","rt","vs","vf"].forEach(i=>$(i).classList.remove("show"));
   if(!dailyMode&&!vsMode){$("gen0").value=$("gen").value;showChecks()}
@@ -468,12 +480,14 @@ function vsStartAnswer(topic){
   $("vsturn").textContent=vsPlayers[g]+"さんのターンです";
   vsRender();$("vsrnd2").textContent=vsRoundTxt();
   $("vsbar").style.display="";document.body.classList.add("vsm");
-  $("vs").classList.remove("show");
+  $("vs").classList.remove("show");$("vs").classList.remove("wait");
   forcedTopic=topic;start(true,Math.min(vsCfg.per,rem));forcedTopic="";vsTimerStart();
+  if(ol.on){const spec=!olAns();document.body.classList.toggle("spec",spec);$("in").disabled=spec}
 }
 function nextVsRound(){
   $("wn").classList.remove("show");
   vsTurn=1-vsTurn;
+  if(ol.on){olTopicScreen();return}
   if(vsCfg.shuffle){vsStartAnswer(vsRandTopic());return}
   $("vsrnd").textContent=vsRoundTxt();
   $("vsq").textContent=vsPlayers[vsTurn]+"さんだけ見てください";
@@ -519,13 +533,16 @@ function showFinal(){
   $("vf").classList.add("show");
 }
 $("vfb").onclick=()=>{
+  olExit(true);
   $("vf").classList.remove("show");
   vsMode=false;document.body.classList.remove("vsm");$("vsbar").style.display="none";
   fromRetry=true;setMode("normal");$("sp").classList.remove("hide");
 };
 $("vsok").onclick=()=>{
   if($("vsok").disabled)return;
-  vsStartAnswer($("vstopic").value.trim());
+  const t=$("vstopic").value.trim();
+  if(ol.on)olTx({t:"topic",w:t});
+  vsStartAnswer(t);
 };
 $("begin").onclick=()=>{
   $("vstimer").style.display="none";
@@ -555,12 +572,13 @@ const RM_AUTH=u=>/shiftr\.io/.test(u)?{username:"public",password:"public"}:{};
 let rm={role:"",code:"",mq:[],wait:null,hi:null,on:false,brk:-1};
 const rmTopic=r=>"pkwd/v1/"+rm.code+"/"+r;
 function rmLib(){return new Promise((ok,ng)=>{if(window.mqtt)return ok();const sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js";sc.integrity="sha384-u4uqeACkFcoKl57rBQJHVGDd1pqhW4w8X3WjTu1ZksPdxoLqdt34jpoNkJisE25W";sc.crossOrigin="anonymous";sc.onload=ok;sc.onerror=()=>ng(new Error("lib"));document.head.appendChild(sc)})}
-function rmShow(title,code,msg,inp){$("rmt").textContent=title;$("rmcode").style.display=code?"":"none";$("rmcode").textContent=code||"";$("rmin").style.display=inp?"":"none";$("rmmsg").textContent=msg||"";$("rmo").classList.add("show");if(inp)$("rmcodein").focus()}
-function rmLeave(){
+function rmShow(title,code,msg,inp){$("rmmode").style.display="none";$("rmt").textContent=title;$("rmcode").style.display=code?"":"none";$("rmcode").textContent=code||"";$("rmin").style.display=inp?"":"none";$("rmmsg").textContent=msg||"";$("rmo").classList.add("show");if(inp)$("rmcodein").focus()}
+function rmLeave(delay){
   const mq=rm.mq;rm.mq=[];rm.role="";rm.on=false;rm.brk=-1;
   if(rm.wait){clearTimeout(rm.wait);rm.wait=null}
   if(rm.hi){clearInterval(rm.hi);rm.hi=null}
-  mq.forEach(e=>{try{e.cl&&e.cl.end(true)}catch(x){}});
+  const fin=()=>mq.forEach(e=>{try{e.cl&&e.cl.end(true)}catch(x){}});
+  if(delay)setTimeout(fin,delay);else fin();
 }
 function rmFail(title,msg,inp){rmLeave();rmShow(title,"",msg,inp)}
 function rmPub(i,role,o){try{const e=rm.mq[i];if(e&&e.cl)e.cl.publish(rmTopic(role),JSON.stringify(o),{qos:1})}catch(x){}}
@@ -582,14 +600,18 @@ function rmConnect(inbox,onMsg,onReady){
 function rmConnected(){
   if(rm.wait){clearTimeout(rm.wait);rm.wait=null}
   if(rm.hi){clearInterval(rm.hi);rm.hi=null}
-  rmShow(rm.role==="host"?"部屋を作る":"部屋に入る","","接続できました。");
+  ol.sn=0;ol.rn=0;ol.q=[];
+  const host=rm.role==="host";
+  rmShow(host?"部屋を作る":"部屋に入る","",host?"接続できました。":"接続できました。\nホストがゲームを選んでいます…");
+  if(host)$("rmmode").style.display="flex";
 }
 async function rmHost(){
   rmLeave();rmShow("部屋を作る","","通信の準備をしています…");
   try{await rmLib()}catch(e){rmFail("部屋を作る","通信ライブラリを読み込めませんでした。ネットワークを確認してください。");return}
   rm.role="host";rm.code=Array.from({length:5},()=>RM_ABC[Math.floor(Math.random()*RM_ABC.length)]).join("");let shown=false;
   rmConnect("h",(i,m)=>{
-    if(!m||m.t!=="hello")return;
+    if(!m||typeof m!=="object")return;
+    if(m.t!=="hello"){if(rm.on&&rm.brk===i)olRecv(m);return}
     if(!rm.on){rm.on=true;rm.brk=i;rmOnly(i);rmPub(i,"g",{t:"start"});rmConnected()}
     else if(rm.brk===i)rmPub(i,"g",{t:"start"});
   },()=>{if(!shown&&!rm.on){shown=true;rmShow("部屋を作る",rm.code,"相手が入るのを待っています…")}});
@@ -602,7 +624,9 @@ async function rmJoin(){
   try{await rmLib()}catch(e){rmFail("部屋に入る","通信ライブラリを読み込めませんでした。ネットワークを確認してください。",true);return}
   rm.role="guest";rm.code=code;
   rmConnect("g",(i,m)=>{
-    if(!m||m.t!=="start"||rm.on)return;
+    if(!m||typeof m!=="object")return;
+    if(m.t!=="start"){if(rm.on&&rm.brk===i)olRecv(m);return}
+    if(rm.on)return;
     rm.on=true;rm.brk=i;rmOnly(i);rmConnected();
   });
   const hello=()=>{if(rm.on)return;rm.mq.forEach((e,i)=>{if(e.ready)rmPub(i,"h",{t:"hello"})})};
@@ -613,7 +637,89 @@ $("room-make").onclick=rmHost;
 $("room-join").onclick=()=>{rmLeave();$("rmcodein").value="";rmShow("部屋に入る","","",true)};
 $("rmgo").onclick=rmJoin;
 $("rmcodein").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();rmJoin()}};
-$("rmx").onclick=()=>{rmLeave();$("rmo").classList.remove("show")};
+$("rmx").onclick=()=>{if(rm.on)olTx({t:"bye"});rmLeave(rm.on?400:0);$("rmo").classList.remove("show")};
+
+/* ===== オンライン対戦（ターン制バトル） ===== */
+function olTx(o){if(!rm.on)return;o.n=++ol.sn;rmPub(rm.brk,rm.role==="host"?"g":"h",o)}
+function olAns(){return ol.on&&ol.me===1-vsTurn}
+function olRecv(m){
+  if(!m||typeof m!=="object")return;
+  if(m.n!=null){if(m.n<=ol.rn)return;ol.rn=m.n}
+  if(m.t==="go"){
+    if(rm.role!=="guest"||ol.on||!$("rmo").classList.contains("show"))return;
+    if(![...$("gen").options].some(o=>o.value===String(m.gv)))return;
+    $("gen").value=String(m.gv);if(Array.isArray(m.cu))custom=GENS.map((g,i)=>m.cu[i]!==false);showChecks();
+    const idx=selGens($("gen").value);if(!idx.length)return;
+    olBegin(idx);
+  }else if(m.t==="topic"){
+    const w=String(m.w||"");
+    if(ol.on&&olAns()&&$("vs").classList.contains("show")&&vsList.includes(w))vsStartAnswer(w);
+  }else if(m.t==="guess"||m.t==="sur"){
+    if(ol.on&&!olAns()){ol.q.push(m);olPump()}
+  }else if(m.t==="next"){
+    if(ol.on&&ol.me!==0&&!$("vf").classList.contains("show")){$("wn").classList.remove("show");$("rt").classList.remove("show");nextVsRound()}
+  }else if(m.t==="final"){
+    if(ol.on&&ol.me!==0){$("rt").classList.remove("show");showFinal()}
+  }else if(m.t==="bye"){
+    olPeerLeft();
+  }
+}
+function olPump(){
+  while(ol.q.length&&!busy&&!done){
+    const m=ol.q.shift();
+    if(m.t==="guess"){$("in").value=String(m.w||"");submit(true)}
+    else if(m.t==="sur")doSurrender();
+  }
+}
+function olBegin(idx){
+  ol.on=true;ol.me=rm.role==="host"?0:1;ol.q=[];
+  if(!ol.saved)ol.saved=vsCfg;
+  vsCfg={mode:"basic",rb:5,rs:0,rounds:5,points:25,time:0,shuffle:false,total:0,per:10};
+  dailyMode=false;vsMode=true;vsScores=[0,0];vsUsed=[0,0];vsTurnsDone=0;
+  vsGens=idx;vsList=topicList(idx);vsPlayers=["ホスト","ゲスト"];
+  vsTurn=1;
+  $("rmo").classList.remove("show");$("sp").classList.add("hide");
+  document.body.classList.remove("nm");$("vstimer").style.display="none";
+  olTopicScreen();
+}
+function olTopicScreen(){
+  $("vsrnd").textContent=vsRoundTxt();
+  const setter=ol.me===vsTurn;
+  $("vs").classList.toggle("wait",!setter);
+  if(setter){$("vsq").textContent="お題を決めてください";$("vstopic").value="";$("vsmsg").textContent="";$("vsok").disabled=true}
+  else $("vsq").textContent="お題の決定を待っています。";
+  $("vs").classList.add("show");
+}
+function olDlg(which){
+  if(!ol.on||ol.me===0)return;
+  (which==="wn"?["again","quit"]:["ryes","rno"]).forEach(i=>$(i).style.display="none");
+  const q=$(which==="wn"?"wq":"rq");q.innerHTML+="<br>ホストの操作を待っています…";
+}
+function olExit(bye){
+  const was=ol.on||rm.on;
+  if(!was)return;
+  if(bye&&rm.on)olTx({t:"bye"});
+  if(ol.on&&ol.saved){vsCfg=ol.saved;ol.saved=null}
+  ol.on=false;ol.q=[];
+  document.body.classList.remove("spec");$("vs").classList.remove("wait");
+  ["again","ryes","quit","rno"].forEach(i=>$(i).style.display="");
+  rmLeave(bye?400:0);
+}
+function olPeerLeft(){
+  if(!rm.on)return;
+  const inGame=ol.on;
+  if(inGame){olExit(false);$("back").onclick()}else rmLeave();
+  rmShow(inGame?"対戦終了":"部屋","","相手が退出しました。");
+}
+$("ol-turn").onclick=()=>{
+  if(!rm.on||rm.role!=="host")return;
+  const idx=selGens($("gen0").value);
+  if(!idx.length){$("rmmsg").textContent="世代を1つ以上チェックしてください。";return}
+  $("gen").value=$("gen0").value;showChecks();
+  olTx({t:"go",gv:$("gen0").value,cu:custom.slice()});
+  olBegin(idx);
+};
+$("ol-rt").onclick=()=>{$("rmmsg").textContent="リアルタイムバトルは準備中です。"};
 </script>
 </body>
 </html>
