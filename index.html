@@ -182,7 +182,7 @@ const ALL=[...new Set(GENS.slice(0,9).flatMap(g=>g.list))];
 const MAXLEN=Math.max(...ALL.map(n=>[...n].length));
 let epoch=0,msgT=0,ans,rows,done,busy=false,hold=false,lastStreak=0,rtTimer=0,fromRetry=false,forcedTopic="";
 const $=id=>document.getElementById(id);
-let ol={rt:false,rover:false,on:false,me:0,sn:0,rn:0,q:[],saved:null},streak=0,prev="";try{streak=+localStorage.getItem("pwStreak")||0}catch(e){}
+let ol={rid:0,rt:false,rover:false,on:false,me:0,sn:0,rn:0,q:[],saved:null},streak=0,prev="";try{streak=+localStorage.getItem("pwStreak")||0}catch(e){}
 function setStreak(n){streak=n;try{localStorage.setItem("pwStreak",String(n))}catch(e){}$("st").textContent="連続正解数："+streak}
 let custom=GENS.map(()=>true);
 function selGens(v){return v==="custom"?GENS.map((g,i)=>i).filter(i=>custom[i]):GENS.map((g,i)=>i).slice(0,+v+1)}
@@ -662,15 +662,15 @@ function olRecv(m){
     $("gen").value=String(m.gv);if(Array.isArray(m.cu))custom=GENS.map((g,i)=>m.cu[i]!==false);showChecks();
     const idx=selGens($("gen").value);if(!idx.length)return;
     if(!topicList(idx).includes(m.w))return;
-    olBeginRt(idx,m.w);
+    olBeginRt(idx,m.w,m.id|0);
   }else if(m.t==="rnext"){
-    if(ol.on&&ol.rt&&rm.role==="guest"&&vsList.includes(m.w))rtRound(m.w);
+    if(ol.on&&ol.rt&&rm.role==="guest"&&vsList.includes(m.w))rtRound(m.w,m.id|0);
   }else if(m.t==="claim"){
-    if(ol.rt&&rm.role==="host")rtFinish(1);
+    if(ol.rt&&rm.role==="host"&&m.id===ol.rid){if(rt.over)olTx({t:"rres",p:rt.p,s:vsScores.slice(),id:ol.rid});else rtFinish(1)}
   }else if(m.t==="out"){
-    if(ol.rt&&rm.role==="host")rtOut(1);
+    if(ol.rt&&rm.role==="host"&&m.id===ol.rid){rtOut(1);if(rt.over)olTx({t:"rres",p:rt.p,s:vsScores.slice(),id:ol.rid})}
   }else if(m.t==="rres"){
-    if(ol.rt&&rm.role==="guest")rtResult(m.p,m.s);
+    if(ol.rt&&rm.role==="guest"&&m.id===ol.rid&&!ol.rover)rtResult(m.p,m.s);
   }else if(m.t==="rdlg"){
     if(ol.rt&&rm.role==="guest")rtDialog();
   }else if(m.t==="topic"){
@@ -747,11 +747,11 @@ $("ol-rt").onclick=()=>{
   if(!idx.length){$("rmmsg").textContent="世代を1つ以上チェックしてください";return}
   $("gen").value=$("gen0").value;showChecks();
   vsList=topicList(idx);const w=vsRandTopic();
-  olTx({t:"rgo",gv:$("gen0").value,cu:custom.slice(),w});
-  olBeginRt(idx,w);
+  olTx({t:"rgo",gv:$("gen0").value,cu:custom.slice(),w,id:1});
+  olBeginRt(idx,w,1);
 };
-let rt={over:false,out:[false,false]};
-function olBeginRt(idx,w){
+let rt={over:false,out:[false,false],p:-1,tx:0};
+function olBeginRt(idx,w,id){
   ol.on=true;ol.rt=true;ol.me=rm.role==="host"?0:1;ol.q=[];
   if(!ol.saved)ol.saved=vsCfg;
   vsCfg={mode:"basic",rb:5,rs:0,rounds:5,points:25,time:0,shuffle:false,total:0,per:10};
@@ -759,27 +759,32 @@ function olBeginRt(idx,w){
   vsGens=idx;vsList=topicList(idx);vsPlayers=["ホスト","ゲスト"];
   $("rmo").classList.remove("show");$("sp").classList.add("hide");
   document.body.classList.remove("nm");document.body.classList.add("vsm");$("vsbar").style.display="";
-  rtRound(w);
+  rtRound(w,id);
 }
-function rtRound(w){
-  ol.rover=false;rt={over:false,out:[false,false]};
+function rtRound(w,id){
+  clearInterval(rt.tx);ol.rid=id;ol.rover=false;rt={over:false,out:[false,false],p:-1,tx:0};
   $("rtres").classList.remove("show");$("wn").classList.remove("show");$("vs").classList.remove("show");
   forcedTopic=w;start(true,MAX);forcedTopic="";
   vsTimerStop();$("vstimer").style.display="none";
   document.body.classList.remove("spec");$("in").disabled=false;
-  $("vsturn").textContent="リアルタイムバトル";$("vsrnd2").textContent="先に3点で\n勝利";vsRender();
+  $("vsturn").textContent="リアルタイムバトル";$("vsrnd2").textContent="勝利点\n3";vsRender();
 }
-function rtClaim(){if(rm.role==="host")rtFinish(0);else olTx({t:"claim"})}
+function rtSend(o){ // guest -> host, resent until the result arrives
+  const id=ol.rid;o.id=id;olTx(Object.assign({},o));
+  clearInterval(rt.tx);let n=0;
+  rt.tx=setInterval(()=>{if(!ol.rt||ol.rover||ol.rid!==id||++n>15){clearInterval(rt.tx);return}olTx(Object.assign({},o))},1500);
+}
+function rtClaim(){if(rm.role==="host")rtFinish(0);else rtSend({t:"claim"})}
 function rtGiveUp(txt){
   done=true;$("in").disabled=true;vsTimerStop();
   $("msg").textContent=txt+"相手の回答を待っています…";
-  if(rm.role==="host")rtOut(0);else olTx({t:"out"});
+  if(rm.role==="host")rtOut(0);else rtSend({t:"out"});
 }
 function rtOut(p){if(rt.over)return;rt.out[p]=true;if(rt.out[0]&&rt.out[1])rtFinish(-1)}
 function rtFinish(p){
-  if(rt.over)return;rt.over=true;
+  if(rt.over)return;rt.over=true;rt.p=p;
   if(p>=0)vsScores[p]++;
-  olTx({t:"rres",p,s:vsScores.slice()});
+  olTx({t:"rres",p,s:vsScores.slice(),id:ol.rid});
   rtResult(p);
 }
 function rtResult(p,s){
@@ -812,7 +817,7 @@ function rtDialog(){
 function rtNext(){
   if(rm.role!=="host")return;
   vsList=topicList(vsGens);const w=vsRandTopic();
-  olTx({t:"rnext",w});rtRound(w);
+  ol.rid++;olTx({t:"rnext",w,id:ol.rid});rtRound(w,ol.rid);
 }
 </script>
 </body>
